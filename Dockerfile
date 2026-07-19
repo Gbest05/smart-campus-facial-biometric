@@ -19,8 +19,12 @@ WORKDIR /var/www/html
 # Copy application files
 COPY . .
 
-# Adjust folder ownership for writing sqlite databases and uploads
-RUN chown -R www-data:www-data /var/www/html/database \
+# Ensure folders exist and adjust ownership for writing sqlite databases and uploads
+RUN mkdir -p /var/www/html/database \
+    && mkdir -p /var/www/html/logs \
+    && mkdir -p /var/www/html/public/uploads \
+    && mkdir -p /var/www/html/public/face_images \
+    && chown -R www-data:www-data /var/www/html/database \
     && chown -R www-data:www-data /var/www/html/logs \
     && chown -R www-data:www-data /var/www/html/public/uploads \
     && chown -R www-data:www-data /var/www/html/public/face_images
