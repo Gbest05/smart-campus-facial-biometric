@@ -1,0 +1,11 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /face_bio/
+
+    # Direct requests to physical files or folders should not be rewritten
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+
+    # Redirect all other URLs to the index.php router
+    RewriteRule ^(.*)$ index.php [L,QSA]
+</IfModule>

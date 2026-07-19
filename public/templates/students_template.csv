@@ -1,0 +1,3 @@
+full_name,matric_number,email,phone_number,faculty_code,department_code,level,password
+John Doe,CSC/2026/002,john.doe@smartcampus.edu,08011112222,SCI,CSC,300,temp123
+Alice Smith,EEE/2026/005,alice.smith@smartcampus.edu,08033334444,ENG,EEE,200,temp456

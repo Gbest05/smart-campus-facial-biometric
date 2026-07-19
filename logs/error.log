@@ -1,0 +1,40 @@
+[18-Jul-2026 01:30:05 Europe/Berlin] PHP Fatal error:  Uncaught Error: Undefined constant "endstyle" in C:\xampp\htdocs\face_bio\app\Views\auth\register.php:81
+Stack trace:
+#0 C:\xampp\htdocs\face_bio\app\Core\Controller.php(13): require_once()
+#1 C:\xampp\htdocs\face_bio\app\Controllers\AuthController.php(104): App\Core\Controller->view('auth/register', Array)
+#2 [internal function]: App\Controllers\AuthController->showRegister()
+#3 C:\xampp\htdocs\face_bio\app\Core\Router.php(68): call_user_func_array(Array, Array)
+#4 C:\xampp\htdocs\face_bio\index.php(34): App\Core\Router::dispatch('/register', 'GET')
+#5 C:\xampp\htdocs\face_bio\router.php(15): require_once('C:\\xampp\\htdocs...')
+#6 {main}
+  thrown in C:\xampp\htdocs\face_bio\app\Views\auth\register.php on line 81
+[18-Jul-2026 01:32:48 Europe/Berlin] PHP Fatal error:  Uncaught Error: Undefined constant "endstyle" in C:\xampp\htdocs\face_bio\app\Views\auth\register.php:81
+Stack trace:
+#0 C:\xampp\htdocs\face_bio\app\Core\Controller.php(13): require_once()
+#1 C:\xampp\htdocs\face_bio\app\Controllers\AuthController.php(104): App\Core\Controller->view('auth/register', Array)
+#2 [internal function]: App\Controllers\AuthController->showRegister()
+#3 C:\xampp\htdocs\face_bio\app\Core\Router.php(68): call_user_func_array(Array, Array)
+#4 C:\xampp\htdocs\face_bio\index.php(34): App\Core\Router::dispatch('/register', 'GET')
+#5 C:\xampp\htdocs\face_bio\router.php(15): require_once('C:\\xampp\\htdocs...')
+#6 {main}
+  thrown in C:\xampp\htdocs\face_bio\app\Views\auth\register.php on line 81
+[18-Jul-2026 01:33:10 Europe/Berlin] PHP Fatal error:  Uncaught Error: Undefined constant "endstyle" in C:\xampp\htdocs\face_bio\app\Views\auth\register.php:81
+Stack trace:
+#0 C:\xampp\htdocs\face_bio\app\Core\Controller.php(13): require_once()
+#1 C:\xampp\htdocs\face_bio\app\Controllers\AuthController.php(104): App\Core\Controller->view('auth/register', Array)
+#2 [internal function]: App\Controllers\AuthController->showRegister()
+#3 C:\xampp\htdocs\face_bio\app\Core\Router.php(68): call_user_func_array(Array, Array)
+#4 C:\xampp\htdocs\face_bio\index.php(34): App\Core\Router::dispatch('/register', 'GET')
+#5 C:\xampp\htdocs\face_bio\router.php(15): require_once('C:\\xampp\\htdocs...')
+#6 {main}
+  thrown in C:\xampp\htdocs\face_bio\app\Views\auth\register.php on line 81
+[18-Jul-2026 21:01:16 Europe/Berlin] PHP Warning:  Undefined array key "saved_frames" in C:\xampp\htdocs\face_bio\app\Controllers\StudentController.php on line 98
+[19-Jul-2026 07:52:25 Europe/Berlin] PHP Fatal error:  Uncaught Error: Class "App\Middleware\Logger" not found in C:\xampp\htdocs\face_bio\app\Middleware\CSRFMiddleware.php:27
+Stack trace:
+#0 [internal function]: App\Middleware\CSRFMiddleware::handle()
+#1 C:\xampp\htdocs\face_bio\app\Core\Router.php(91): call_user_func(Array)
+#2 C:\xampp\htdocs\face_bio\app\Core\Router.php(56): App\Core\Router::runMiddlewares(Array)
+#3 C:\xampp\htdocs\face_bio\index.php(34): App\Core\Router::dispatch('/login', 'POST')
+#4 C:\xampp\htdocs\face_bio\router.php(15): require_once('C:\\xampp\\htdocs...')
+#5 {main}
+  thrown in C:\xampp\htdocs\face_bio\app\Middleware\CSRFMiddleware.php on line 27
