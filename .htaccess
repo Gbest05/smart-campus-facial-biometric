@@ -1,6 +1,5 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteBase /face_bio/
 
     # Direct requests to physical files or folders should not be rewritten
     RewriteCond %{REQUEST_FILENAME} !-f
