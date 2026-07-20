@@ -170,7 +170,7 @@ class AuthController extends Controller {
             // Insert into Users table
             $userId = $userModel->create([
                 'email' => $email,
-                'password_hash' => password_hash($password, BINARY_PASSWORD_HASH ?? PASSWORD_BCRYPT),
+                'password_hash' => password_hash($password, PASSWORD_DEFAULT),
                 'role' => 'student',
                 'status' => 'active'
             ]);
