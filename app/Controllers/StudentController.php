@@ -89,6 +89,19 @@ class StudentController extends Controller {
         ]);
 
         if (isset($response['success']) && $response['success'] === true) {
+            // Save first face image frame locally for profile display
+            if (!empty($images[0])) {
+                $base64 = $images[0];
+                if (strpos($base64, ',') !== false) {
+                    $base64 = explode(',', $base64)[1];
+                }
+                $destDir = ROOT_PATH . '/public/face_images';
+                if (!file_exists($destDir)) {
+                    mkdir($destDir, 0777, true);
+                }
+                file_put_contents($destDir . '/enrolled_' . $userId . '.jpg', base64_decode($base64));
+            }
+
             // Update enrollment status in DB
             $profileModel = new StudentProfile();
             $profileModel->updateFaceEnrolledStatus($userId, 1);

@@ -45,31 +45,58 @@ require_once APP_PATH . '/Views/layout/sidebar_student.php';
                 
                 <!-- Student Profile Details -->
                 <div class="card glass-card border-0 p-4 shadow-sm mb-4">
-                    <h5 class="font-outfit fw-semibold mb-4 text-dark-theme-white">Academic Profile</h5>
-                    <div class="row g-3">
-                        <div class="col-6 col-sm-4">
-                            <span class="d-block text-muted" style="font-size: 0.8rem;">MATRIC NUMBER</span>
-                            <span class="fw-semibold text-dark-theme-white font-outfit"><?php echo htmlspecialchars($profile['matric_number']); ?></span>
+                    <h5 class="font-outfit fw-semibold mb-4 text-dark-theme-white">Academic & Biometric Profile</h5>
+                    <div class="row align-items-center">
+                        <!-- Biometric Photo Section -->
+                        <div class="col-md-3 text-center mb-4 mb-md-0 border-md-end pe-md-4">
+                            <?php
+                            $userId = \App\Core\Session::get('user_id');
+                            $faceImgPath = '/public/face_images/enrolled_' . $userId . '.jpg';
+                            $faceImgUrl = APP_URL . $faceImgPath;
+                            $hasFaceImg = file_exists(ROOT_PATH . $faceImgPath);
+                            ?>
+                            <div class="position-relative d-inline-block">
+                                <?php if ($hasFaceImg): ?>
+                                    <img src="<?php echo $faceImgUrl; ?>?t=<?php echo filemtime(ROOT_PATH . $faceImgPath); ?>" alt="Registered Biometric Face" class="img-fluid rounded-4 shadow border border-primary p-1" style="width: 130px; height: 130px; object-fit: cover;">
+                                <?php else: ?>
+                                    <div class="bg-primary-light text-primary rounded-4 d-flex align-items-center justify-content-center border border-primary p-1" style="width: 130px; height: 130px; margin: 0 auto;">
+                                        <i class="fa-solid fa-user-shield fs-1"></i>
+                                    </div>
+                                <?php endif; ?>
+                                <span class="position-absolute bottom-0 start-50 translate-middle-x badge bg-success px-2 py-1 rounded-pill shadow" style="font-size: 0.7rem; white-space: nowrap; bottom: -8px !important;">
+                                    <i class="fa-solid fa-fingerprint me-1"></i>Enrolled Face
+                                </span>
+                            </div>
                         </div>
-                        <div class="col-6 col-sm-4">
-                            <span class="d-block text-muted" style="font-size: 0.8rem;">FACULTY</span>
-                            <span class="fw-semibold text-dark-theme-white"><?php echo htmlspecialchars($profile['faculty_name']); ?></span>
-                        </div>
-                        <div class="col-6 col-sm-4">
-                            <span class="d-block text-muted" style="font-size: 0.8rem;">DEPARTMENT</span>
-                            <span class="fw-semibold text-dark-theme-white"><?php echo htmlspecialchars($profile['department_name']); ?></span>
-                        </div>
-                        <div class="col-6 col-sm-4">
-                            <span class="d-block text-muted" style="font-size: 0.8rem;">PROGRAMME</span>
-                            <span class="fw-semibold text-dark-theme-white"><?php echo htmlspecialchars($profile['programme']); ?></span>
-                        </div>
-                        <div class="col-6 col-sm-4">
-                            <span class="d-block text-muted" style="font-size: 0.8rem;">LEVEL</span>
-                            <span class="fw-semibold text-dark-theme-white font-outfit"><?php echo htmlspecialchars($profile['level']); ?> L</span>
-                        </div>
-                        <div class="col-6 col-sm-4">
-                            <span class="d-block text-muted" style="font-size: 0.8rem;">PHONE NUMBER</span>
-                            <span class="fw-semibold text-dark-theme-white font-outfit"><?php echo htmlspecialchars($profile['phone_number']); ?></span>
+
+                        <!-- Academic Details Section -->
+                        <div class="col-md-9 ps-md-4">
+                            <div class="row g-3">
+                                <div class="col-6 col-sm-4">
+                                    <span class="d-block text-muted" style="font-size: 0.8rem;">MATRIC NUMBER</span>
+                                    <span class="fw-semibold text-dark-theme-white font-outfit"><?php echo htmlspecialchars($profile['matric_number']); ?></span>
+                                </div>
+                                <div class="col-6 col-sm-4">
+                                    <span class="d-block text-muted" style="font-size: 0.8rem;">FACULTY</span>
+                                    <span class="fw-semibold text-dark-theme-white"><?php echo htmlspecialchars($profile['faculty_name']); ?></span>
+                                </div>
+                                <div class="col-6 col-sm-4">
+                                    <span class="d-block text-muted" style="font-size: 0.8rem;">DEPARTMENT</span>
+                                    <span class="fw-semibold text-dark-theme-white"><?php echo htmlspecialchars($profile['department_name']); ?></span>
+                                </div>
+                                <div class="col-6 col-sm-4">
+                                    <span class="d-block text-muted" style="font-size: 0.8rem;">PROGRAMME</span>
+                                    <span class="fw-semibold text-dark-theme-white"><?php echo htmlspecialchars($profile['programme']); ?></span>
+                                </div>
+                                <div class="col-6 col-sm-4">
+                                    <span class="d-block text-muted" style="font-size: 0.8rem;">LEVEL</span>
+                                    <span class="fw-semibold text-dark-theme-white font-outfit"><?php echo htmlspecialchars($profile['level']); ?> L</span>
+                                </div>
+                                <div class="col-6 col-sm-4">
+                                    <span class="d-block text-muted" style="font-size: 0.8rem;">PHONE NUMBER</span>
+                                    <span class="fw-semibold text-dark-theme-white font-outfit"><?php echo htmlspecialchars($profile['phone_number']); ?></span>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
