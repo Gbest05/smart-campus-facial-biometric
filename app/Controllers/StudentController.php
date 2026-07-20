@@ -138,6 +138,7 @@ class StudentController extends Controller {
         
         $userId = Session::get('user_id');
         $image = $data['image'] ?? '';
+        $mockMatch = $data['mock_match'] ?? 'success';
 
         if (empty($image)) {
             return $this->json(['success' => false, 'message' => 'Image frame is required.'], 400);
@@ -146,7 +147,8 @@ class StudentController extends Controller {
         // Send check request to Python FastAPI
         $response = CurlHelper::post('/verify-face', [
             'user_id' => (string)$userId,
-            'image' => $image
+            'image' => $image,
+            'mock_match' => $mockMatch
         ]);
 
         $logModel = new VerificationLog();

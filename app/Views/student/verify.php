@@ -19,7 +19,31 @@ require_once APP_PATH . '/Views/layout/sidebar_student.php';
                 
                 <div class="card glass-card border-0 p-4 shadow-sm mb-4">
                     <h3 class="font-outfit fw-semibold text-dark-theme-white mb-2">Secure Face Verification</h3>
-                    <p class="text-muted m-0">To access your campus dashboard, your face must be matched with your enrolled biometric profile. Sit comfortably, look straight, and follow the liveness checks.</p>
+                    <p class="text-muted <?php echo (defined('PYTHON_API_MOCK') && PYTHON_API_MOCK) ? 'mb-3' : 'm-0'; ?>">To access your campus dashboard, your face must be matched with your enrolled biometric profile. Sit comfortably, look straight, and follow the liveness checks.</p>
+                    
+                    <?php if (defined('PYTHON_API_MOCK') && PYTHON_API_MOCK): ?>
+                        <div class="p-3 rounded-3" style="background: rgba(255, 193, 7, 0.08); border: 1px solid rgba(255, 193, 7, 0.2);">
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <i class="fa-solid fa-triangle-exclamation text-warning fs-5"></i>
+                                <span class="fw-bold text-dark-theme-white" style="font-size: 0.9rem;">Biometric Offline Simulator Mode</span>
+                            </div>
+                            <p class="small text-muted mb-3">The system is running offline in mock mode. Choose which face scenario to simulate when you run the verification sequence:</p>
+                            <div class="d-flex flex-column flex-sm-row gap-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="mock_face_match" id="mock-match-success" value="success" checked>
+                                    <label class="form-check-label small fw-semibold text-dark-theme-white cursor-pointer" for="mock-match-success">
+                                        <i class="fa-solid fa-circle-check text-success me-1"></i>Registered Owner Face (Pass Access)
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="mock_face_match" id="mock-match-fail" value="fail">
+                                    <label class="form-check-label small fw-semibold text-danger cursor-pointer" for="mock-match-fail">
+                                        <i class="fa-solid fa-circle-xmark text-danger me-1"></i>Unregistered / Different Face (Deny Access)
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
                 </div>
 
                 <div class="row">
@@ -128,8 +152,12 @@ require_once APP_PATH . '/Views/layout/sidebar_student.php';
             document.getElementById('app-loading-screen').classList.remove('d-none');
             document.getElementById('app-loading-screen').classList.add('d-flex');
 
+            const mockMatchVal = document.querySelector('input[name="mock_face_match"]:checked')?.value || 'success';
             // Send base64 frame to PHP verify endpoint
-            const result = await Api.post('/student/verify', { image: base64Frame });
+            const result = await Api.post('/student/verify', { 
+                image: base64Frame,
+                mock_match: mockMatchVal
+            });
             
             // Hide global processing overlay
             document.getElementById('app-loading-screen').classList.add('d-none');

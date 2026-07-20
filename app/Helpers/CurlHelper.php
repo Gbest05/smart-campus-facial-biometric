@@ -85,8 +85,16 @@ class CurlHelper {
                 ];
 
             case '/verify-face':
-                // For manual testing, we can check if a special flag is passed in email/name, or default to success.
-                // We'll return high confidence by default.
+                $mockMatch = $data['mock_match'] ?? 'success';
+                if ($mockMatch === 'fail') {
+                    return [
+                        'verified' => false,
+                        'score' => 0.38,
+                        'distance' => 0.62,
+                        'reason' => 'Biometric verification failed: Presenter does not match the registered user face.',
+                        'mocked' => true
+                    ];
+                }
                 return [
                     'verified' => true,
                     'score' => 0.82,
