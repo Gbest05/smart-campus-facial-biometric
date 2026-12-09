@@ -48,4 +48,38 @@ class StudentProfile extends Model {
             'now' => date('Y-m-d H:i:s')
         ]);
     }
+
+    // Saves the enrolled 128-D biometric face embedding JSON in the database
+    public function saveFaceEmbedding($userId, string $embeddingJson) {
+        $sql = "UPDATE {$this->table} SET face_embedding = :embedding, face_enrolled = 1, updated_at = :now WHERE user_id = :user_id";
+        $stmt = $this->db->prepare($sql);
+        return $stmt->execute([
+            'embedding' => $embeddingJson,
+            'user_id' => $userId,
+            'now' => date('Y-m-d H:i:s')
+        ]);
+    }
+
+    // Retrieves the enrolled biometric face embedding array for a user
+    public function getFaceEmbedding($userId): ?array {
+        $sql = "SELECT face_embedding FROM {$this->table} WHERE user_id = :user_id LIMIT 1";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute(['user_id' => $userId]);
+        $raw = $stmt->fetchColumn();
+        if (empty($raw)) {
+            return null;
+        }
+        $decoded = json_decode($raw, true);
+        return is_array($decoded) ? $decoded : null;
+    }
+
+    // Clears face enrollment and stored embedding (forces re-enrollment)
+    public function clearFaceEmbedding($userId) {
+        $sql = "UPDATE {$this->table} SET face_embedding = NULL, face_enrolled = 0, updated_at = :now WHERE user_id = :user_id";
+        $stmt = $this->db->prepare($sql);
+        return $stmt->execute([
+            'user_id' => $userId,
+            'now' => date('Y-m-d H:i:s')
+        ]);
+    }
 }

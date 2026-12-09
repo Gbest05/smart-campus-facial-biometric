@@ -67,12 +67,17 @@ class AuthController extends Controller {
         Session::set('user_role', $user['role']);
         Session::set('user_email', $user['email']);
 
-        // Check if student face is enrolled
+        // Check if student face is enrolled (must have a real stored face_embedding in DB)
         if ($user['role'] === 'student') {
             $profileModel = new StudentProfile();
             $profile = $profileModel->findByUserId($user['id']);
             Session::set('student_name', $profile['full_name'] ?? 'Student');
-            Session::set('face_enrolled', $profile['face_enrolled'] ?? 0);
+            $hasRealTemplate = !empty($profile['face_enrolled']) && !empty($profile['face_embedding']);
+            if (!empty($profile['face_enrolled']) && empty($profile['face_embedding'])) {
+                // Legacy mock enrollment had no real biometric vector — force re-enrollment
+                $profileModel->clearFaceEmbedding($user['id']);
+            }
+            Session::set('face_enrolled', $hasRealTemplate ? 1 : 0);
             Session::remove('face_verified'); // Require face verify for this session
         }
 
@@ -337,7 +342,11 @@ class AuthController extends Controller {
                     $profileModel = new StudentProfile();
                     $profile = $profileModel->findByUserId($user['id']);
                     Session::set('student_name', $profile['full_name'] ?? 'Student');
-                    Session::set('face_enrolled', $profile['face_enrolled'] ?? 0);
+                    $hasRealTemplate = !empty($profile['face_enrolled']) && !empty($profile['face_embedding']);
+                    if (!empty($profile['face_enrolled']) && empty($profile['face_embedding'])) {
+                        $profileModel->clearFaceEmbedding($user['id']);
+                    }
+                    Session::set('face_enrolled', $hasRealTemplate ? 1 : 0);
                     Session::remove('face_verified');
                 }
                 AuditLog::log($user['id'], 'REMEMBER_ME_LOGIN', "Automatic login via cookie");

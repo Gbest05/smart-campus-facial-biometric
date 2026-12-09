@@ -20,9 +20,9 @@ define('APP_URL', ($requestDir === '\\' || $requestDir === '/') ? '' : str_repla
 // Session Settings
 define('SESSION_LIFETIME', 1800); // 30 minutes in seconds
 
-// Python Face Verification API Settings
-define('PYTHON_API_URL', getenv('PYTHON_API_URL') ?: 'http://localhost:8000'); // Port of python api
-define('PYTHON_API_MOCK', getenv('PYTHON_API_MOCK') !== false ? filter_var(getenv('PYTHON_API_MOCK'), FILTER_VALIDATE_BOOLEAN) : true); // SET TO FALSE WHEN PYTHON SERVICE IS RUNNING. SET TO TRUE TO MOCK AI RESPONSE FOR OFFLINE TESTING
+// Python Face Verification API Settings (Optional secondary engine; real neural verification runs natively with SQLite embeddings)
+define('PYTHON_API_URL', getenv('PYTHON_API_URL') ?: '');
+define('PYTHON_API_MOCK', false);
 
 // Biometric Similarity Threshold
 define('DEFAULT_THRESHOLD', 0.60); // InsightFace cosine similarity threshold

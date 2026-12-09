@@ -77,6 +77,7 @@ try {
             level VARCHAR(20) NOT NULL,
             phone_number VARCHAR(20) NOT NULL,
             face_enrolled INTEGER DEFAULT 0,
+            face_embedding TEXT DEFAULT NULL,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,

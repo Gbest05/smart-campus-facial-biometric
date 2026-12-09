@@ -347,8 +347,16 @@ class AdminController extends Controller {
             $this->redirect('/admin/students');
         }
 
-        // Call Python API to delete face embedding from filesystem
-        CurlHelper::post('/delete-face', ['user_id' => (string)$id]);
+        // Remove local enrolled face image if present
+        $enrolledImg = ROOT_PATH . '/public/face_images/enrolled_' . $id . '.jpg';
+        if (file_exists($enrolledImg)) {
+            @unlink($enrolledImg);
+        }
+
+        // Call Python API to delete face embedding from filesystem if configured
+        if (defined('PYTHON_API_URL') && !empty(PYTHON_API_URL)) {
+            CurlHelper::post('/delete-face', ['user_id' => (string)$id]);
+        }
 
         // SQLite Cascade will automatically clean up student_profiles & verification_logs
         $userModel->delete($id);
