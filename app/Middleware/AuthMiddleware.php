@@ -5,13 +5,29 @@ use App\Core\Session;
 use App\Core\Router;
 
 class AuthMiddleware {
-    // Ensures the user is logged in
+    // Ensures the user is logged in and still exists in the database
     public static function handleAuth() {
         if (!isset($_SESSION['user_id'])) {
             Session::setFlash('error', 'You must log in to access this page.');
             header("Location: " . APP_URL . "/login");
             return false;
         }
+
+        // Guard against stale sessions after account deletion or DB reset
+        $db = \App\Core\Database::getInstance()->getConnection();
+        $stmt = $db->prepare("SELECT status FROM users WHERE id = :id LIMIT 1");
+        $stmt->execute(['id' => $_SESSION['user_id']]);
+        $status = $stmt->fetchColumn();
+
+        if ($status === false || $status !== 'active') {
+            Session::destroy();
+            if (isset($_COOKIE['remember_me'])) {
+                setcookie('remember_me', '', time() - 3600, "/");
+            }
+            header("Location: " . APP_URL . "/login");
+            return false;
+        }
+
         return true;
     }
 
