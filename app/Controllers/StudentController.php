@@ -71,8 +71,13 @@ class StudentController extends Controller {
             Session::set('face_enrolled', 0);
         }
 
+        // Issue a fresh randomized 1-step active liveness challenge for enrollment
+        $enrollChallenges = BiometricHelper::generateChallenges(1);
+        Session::set('enroll_challenges', $enrollChallenges);
+
         $this->view('student/enroll', [
-            'title' => 'Facial Enrollment | Smart Campus'
+            'title' => 'Facial Enrollment | Smart Campus',
+            'challenges' => $enrollChallenges
         ]);
     }
 
@@ -86,12 +91,24 @@ class StudentController extends Controller {
         $descriptors = $data['descriptors'] ?? [];
         $livenessProof = $data['liveness_proof'] ?? null;
 
-        // 1. Validate active liveness & oval compliance during enrollment
-        $livenessCheck = BiometricHelper::validateLivenessProof($livenessProof, false);
-        if (!$livenessCheck['valid']) {
+        // 1. Validate active liveness & oval compliance against server-issued enrollment challenge
+        $expectedChallenges = Session::get('enroll_challenges');
+        if (!is_array($expectedChallenges) || empty($expectedChallenges)) {
             return $this->json([
                 'success' => false,
-                'message' => $livenessCheck['reason']
+                'message' => 'Enrollment liveness session expired. Please refresh and try again.'
+            ], 400);
+        }
+
+        $livenessCheck = BiometricHelper::validateLivenessProof($livenessProof, $expectedChallenges);
+        if (!$livenessCheck['valid']) {
+            // Rotate challenge on failure so next retry gets a fresh random movement
+            $nextChallenges = BiometricHelper::generateChallenges(1);
+            Session::set('enroll_challenges', $nextChallenges);
+            return $this->json([
+                'success' => false,
+                'message' => $livenessCheck['reason'],
+                'next_challenges' => $nextChallenges
             ], 400);
         }
 
@@ -113,7 +130,7 @@ class StudentController extends Controller {
 
         // 3. Save enrolled 128-D biometric template directly in SQLite database
         $templatePayload = [
-            'version' => 'faceapi_resnet_128_v1',
+            'version' => 'faceapi_resnet_128_v2',
             'enrolled_at' => date('c'),
             'sample_count' => count($descriptors),
             'avg' => $templateResult['avg'],
@@ -154,7 +171,8 @@ class StudentController extends Controller {
             ]);
         }
 
-        // Sync status to current session (user must still verify to enter dashboard)
+        // Sync status to current session (user must verify to enter dashboard)
+        Session::remove('enroll_challenges');
         Session::set('face_enrolled', 1);
         Session::remove('face_verified');
         AuditLog::log($userId, 'FACE_ENROLLED', "Enrolled 128-D biometric face template ({$templatePayload['sample_count']} validated samples).");
@@ -165,7 +183,7 @@ class StudentController extends Controller {
         ]);
     }
 
-    // Displays the face verification gateway
+    // Displays the face verification gateway with freshly randomized challenges
     public function showVerify() {
         $userId = Session::get('user_id');
         $profileModel = new StudentProfile();
@@ -188,8 +206,32 @@ class StudentController extends Controller {
             $this->redirect('/dashboard');
         }
 
+        // Issue a fresh randomized 2-step active liveness sequence for this verification attempt
+        $verifyChallenges = BiometricHelper::generateChallenges(2);
+        Session::set('verify_challenges', $verifyChallenges);
+
         $this->view('student/verify', [
-            'title' => 'Facial Verification | Smart Campus'
+            'title' => 'Facial Verification | Smart Campus',
+            'challenges' => $verifyChallenges
+        ]);
+    }
+
+    // Issues a fresh randomized liveness challenge sequence for retry attempts
+    public function newChallenge() {
+        $mode = $_GET['mode'] ?? 'verify';
+        $count = ($mode === 'enroll') ? 1 : 2;
+        $challenges = BiometricHelper::generateChallenges($count);
+        Session::set($mode === 'enroll' ? 'enroll_challenges' : 'verify_challenges', $challenges);
+
+        $meta = [];
+        foreach ($challenges as $c) {
+            $meta[$c] = BiometricHelper::getChallengeMeta($c);
+        }
+
+        return $this->json([
+            'success' => true,
+            'challenges' => $challenges,
+            'meta' => $meta
         ]);
     }
 
@@ -209,8 +251,13 @@ class StudentController extends Controller {
         $profileModel = new StudentProfile();
         $logModel = new VerificationLog();
 
+        // Rotate challenges immediately so every retry gets a new random sequence
+        $expectedChallenges = Session::get('verify_challenges');
+        $nextChallenges = BiometricHelper::generateChallenges(2);
+        Session::set('verify_challenges', $nextChallenges);
+
         // Helper to save failure snapshot & log
-        $recordFailure = function($reason, $score = 0.0, $extra = []) use ($userId, $image, $logModel) {
+        $recordFailure = function($reason, $score = 0.0, $extra = []) use ($userId, $image, $logModel, $nextChallenges) {
             $photoPath = null;
             if (!empty($image) && is_string($image)) {
                 $photoName = 'failed_' . $userId . '_' . time() . '.jpg';
@@ -233,7 +280,8 @@ class StudentController extends Controller {
             return $this->json(array_merge([
                 'success' => false,
                 'message' => $reason,
-                'score' => $score
+                'score' => $score,
+                'next_challenges' => $nextChallenges
             ], $extra), 400);
         };
 
@@ -249,8 +297,12 @@ class StudentController extends Controller {
             );
         }
 
-        // 2. Enforce strict active liveness proof (center -> turn left -> turn right -> blink x2 -> center)
-        $livenessCheck = BiometricHelper::validateLivenessProof($livenessProof, true);
+        // 2. Enforce strict server-issued randomized liveness proof
+        if (!is_array($expectedChallenges) || empty($expectedChallenges)) {
+            return $recordFailure('Verification session expired. Please retry.', 0.0);
+        }
+
+        $livenessCheck = BiometricHelper::validateLivenessProof($livenessProof, $expectedChallenges);
         if (!$livenessCheck['valid']) {
             return $recordFailure($livenessCheck['reason'], 0.0);
         }
@@ -272,7 +324,8 @@ class StudentController extends Controller {
             $distance = $match['distance'];
             $pct = round($score * 100, 1);
 
-            // Grant session access ONLY after liveness + biometric identity match
+            // Grant session access ONLY after randomized liveness + biometric identity match
+            Session::remove('verify_challenges');
             Session::set('face_verified', true);
 
             $logModel->logVerification($userId, $score, 'success');

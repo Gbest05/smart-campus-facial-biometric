@@ -228,10 +228,50 @@ class BiometricHelper {
         ];
     }
 
+    const ALL_CHALLENGES = ['turn_left', 'turn_right', 'blink', 'open_mouth'];
+
     /**
-     * Validates active liveness proof submitted by the state machine.
+     * Generates a fresh randomized sequence of active liveness challenges.
      */
-    public static function validateLivenessProof($proof, bool $requireBlink = true): array {
+    public static function generateChallenges(int $count = 2): array {
+        $pool = self::ALL_CHALLENGES;
+        shuffle($pool);
+        return array_slice($pool, 0, max(1, min($count, count($pool))));
+    }
+
+    /**
+     * Returns human-readable metadata for each challenge type.
+     */
+    public static function getChallengeMeta(string $challenge): array {
+        $map = [
+            'turn_left' => [
+                'title' => 'Turn Head Left',
+                'desc' => 'Gently turn your head slightly to the left.',
+                'icon' => 'fa-arrow-left'
+            ],
+            'turn_right' => [
+                'title' => 'Turn Head Right',
+                'desc' => 'Gently turn your head slightly to the right.',
+                'icon' => 'fa-arrow-right'
+            ],
+            'blink' => [
+                'title' => 'Blink Your Eyes',
+                'desc' => 'Look straight and blink naturally.',
+                'icon' => 'fa-eye'
+            ],
+            'open_mouth' => [
+                'title' => 'Open Your Mouth',
+                'desc' => 'Open your mouth slightly then close it.',
+                'icon' => 'fa-face-surprise'
+            ]
+        ];
+        return $map[$challenge] ?? ['title' => 'Follow Prompt', 'desc' => 'Complete the on-screen movement.', 'icon' => 'fa-user-check'];
+    }
+
+    /**
+     * Validates active liveness proof against the server-issued randomized challenges.
+     */
+    public static function validateLivenessProof($proof, array $expectedChallenges = []): array {
         if (!is_array($proof) || empty($proof['passed'])) {
             return ['valid' => false, 'reason' => 'Active liveness verification was not completed.'];
         }
@@ -241,37 +281,43 @@ class BiometricHelper {
             return ['valid' => false, 'reason' => 'Missing liveness step verification data.'];
         }
 
-        $required = $requireBlink
-            ? ['center_initial', 'turn_left', 'turn_right', 'blink_twice', 'center_final']
-            : ['center_initial', 'turn_left', 'turn_right', 'center_final'];
-
-        foreach ($required as $step) {
-            if (!in_array($step, $steps, true)) {
-                return ['valid' => false, 'reason' => "Incomplete liveness check: missing '{$step}' confirmation."];
-            }
-        }
-
         if (empty($proof['oval_validated'])) {
             return ['valid' => false, 'reason' => 'Face position inside the oval guide was not validated.'];
         }
 
-        if (!isset($proof['left_yaw']) || (float)$proof['left_yaw'] > -0.18) {
-            return ['valid' => false, 'reason' => 'Head turn LEFT was not sufficiently detected.'];
+        // Always require initial center + final capture confirmation + all server-issued random challenges
+        $required = array_merge(['center_initial'], $expectedChallenges, ['center_final']);
+        foreach ($required as $step) {
+            if (!in_array($step, $steps, true)) {
+                return ['valid' => false, 'reason' => "Incomplete liveness check: required step '{$step}' was not completed."];
+            }
         }
 
-        if (!isset($proof['right_yaw']) || (float)$proof['right_yaw'] < 0.18) {
-            return ['valid' => false, 'reason' => 'Head turn RIGHT was not sufficiently detected.'];
-        }
+        // Validate real measured biometric telemetry for every issued challenge
+        $metrics = is_array($proof['metrics'] ?? null) ? $proof['metrics'] : $proof;
 
-        if ($requireBlink) {
-            $blinks = (int)($proof['blink_count'] ?? 0);
-            if ($blinks < 2) {
-                return ['valid' => false, 'reason' => 'Required eye blinks (2) were not detected.'];
+        foreach ($expectedChallenges as $ch) {
+            if ($ch === 'turn_left') {
+                if (!isset($metrics['left_yaw']) || (float)$metrics['left_yaw'] > -0.12) {
+                    return ['valid' => false, 'reason' => 'Head turn LEFT was not genuinely detected.'];
+                }
+            } elseif ($ch === 'turn_right') {
+                if (!isset($metrics['right_yaw']) || (float)$metrics['right_yaw'] < 0.12) {
+                    return ['valid' => false, 'reason' => 'Head turn RIGHT was not genuinely detected.'];
+                }
+            } elseif ($ch === 'blink') {
+                if ((int)($metrics['blink_count'] ?? 0) < 1) {
+                    return ['valid' => false, 'reason' => 'Natural eye blink was not detected.'];
+                }
+            } elseif ($ch === 'open_mouth') {
+                if (!isset($metrics['max_mar']) || (float)$metrics['max_mar'] < 0.25) {
+                    return ['valid' => false, 'reason' => 'Mouth opening movement was not detected.'];
+                }
             }
         }
 
         $duration = (int)($proof['duration_ms'] ?? 0);
-        if ($duration < 1500) {
+        if ($duration < 800) {
             return ['valid' => false, 'reason' => 'Liveness sequence completed abnormally fast. Please try again.'];
         }
 

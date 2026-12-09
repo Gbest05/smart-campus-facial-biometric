@@ -1,6 +1,8 @@
 <?php
 require_once APP_PATH . '/Views/layout/header.php';
 require_once APP_PATH . '/Views/layout/sidebar_student.php';
+
+$activeChallenges = $challenges ?? ['blink'];
 ?>
 
 <main class="main-content">
@@ -19,15 +21,15 @@ require_once APP_PATH . '/Views/layout/sidebar_student.php';
 
                 <div class="card glass-card border-0 p-4 shadow-sm mb-4">
                     <div class="row align-items-center">
-                        <div class="col-lg-7">
-                            <h3 class="font-outfit fw-semibold text-dark-theme-white mb-2">Enroll Your Biometric Face</h3>
-                            <p class="text-muted m-0">Position your face inside the oval and complete the guided head movements. Your unique 128-point neural facial signature will be saved in the database so only your face can unlock this account.</p>
+                        <div class="col-lg-8">
+                            <h3 class="font-outfit fw-semibold text-dark-theme-white mb-1">Register Your Face</h3>
+                            <p class="text-muted m-0">Center your face inside the circle and follow the quick live prompt. Your facial signature is encrypted in the database so only you can access your portal.</p>
                         </div>
-                        <div class="col-lg-5 text-lg-end mt-3 mt-lg-0 d-flex flex-wrap justify-content-lg-end gap-2">
-                            <button id="start-capture-btn" class="btn btn-primary px-4 py-2.5 rounded-3 hover-scale font-outfit" onclick="startEnrollmentSequence()">
+                        <div class="col-lg-4 text-lg-end mt-3 mt-lg-0 d-flex flex-wrap justify-content-lg-end gap-2">
+                            <button id="start-capture-btn" class="btn btn-primary px-4 py-2.5 rounded-pill hover-scale font-outfit fw-semibold" onclick="startEnrollmentSequence()">
                                 <i class="fa-solid fa-camera me-2"></i>Start Enrollment
                             </button>
-                            <button id="cancel-enroll-btn" class="btn btn-outline-danger px-3 py-2.5 rounded-3 font-outfit d-none" onclick="cancelEnrollmentSequence()">
+                            <button id="cancel-enroll-btn" class="btn btn-outline-danger px-3 py-2.5 rounded-pill font-outfit d-none" onclick="cancelEnrollmentSequence()">
                                 <i class="fa-solid fa-xmark me-1"></i>Cancel
                             </button>
                         </div>
@@ -35,84 +37,51 @@ require_once APP_PATH . '/Views/layout/sidebar_student.php';
                 </div>
 
                 <div class="row">
-                    <!-- Webcam Stream Column -->
+                    <!-- OPay-Style Circular Scanner Column -->
                     <div class="col-lg-7 mb-4">
-                        <div class="card glass-card border-0 p-3 h-100 d-flex flex-column justify-content-center">
-                            <!-- Camera Viewport Wrapper -->
-                            <div class="camera-container">
-                                <video id="webcam-preview" class="camera-preview" autoplay playsinline muted></video>
-                                <canvas id="capture-canvas" class="d-none"></canvas>
-
-                                <!-- Top Live Status Pill -->
-                                <div class="camera-status-pill">
-                                    <span id="camera-status-badge" class="d-none"></span>
+                        <div class="card glass-card border-0 p-4 h-100 d-flex flex-column justify-content-center align-items-center text-center">
+                            <div class="opay-scanner-wrapper w-100">
+                                <div id="camera-instruction" class="opay-prompt-banner">
+                                    Tap "Start Enrollment" to register your face
                                 </div>
 
-                                <!-- Oval Guide Overlay -->
-                                <div class="oval-guide-overlay">
-                                    <div id="oval-guide" class="oval-guide"></div>
+                                <div class="opay-ring-stage">
+                                    <svg class="opay-svg-ring" viewBox="0 0 100 100">
+                                        <circle class="opay-ring-track" cx="50" cy="50" r="46"></circle>
+                                        <circle id="opay-ring-progress" class="opay-ring-progress" cx="50" cy="50" r="46"></circle>
+                                    </svg>
+
+                                    <div id="oval-guide" class="opay-face-ring">
+                                        <video id="webcam-preview" class="camera-preview" autoplay playsinline muted></video>
+                                        <canvas id="capture-canvas" class="d-none"></canvas>
+                                    </div>
+
+                                    <div class="camera-status-pill">
+                                        <span id="camera-status-badge" class="d-none"></span>
+                                    </div>
                                 </div>
 
-                                <!-- Text Instruction -->
-                                <div id="camera-instruction" class="liveness-instruction">
-                                    Camera is offline. Click "Start Enrollment" to begin.
+                                <!-- Capture Progress Bar -->
+                                <div class="w-100 px-3 mt-2 d-none" id="progress-wrapper" style="max-width: 340px;">
+                                    <div class="progress rounded-pill mb-2" style="height: 10px;">
+                                        <div id="capture-progress" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%"></div>
+                                    </div>
+                                    <div id="capture-text" class="text-center font-outfit text-muted" style="font-size: 0.85rem;">Initializing...</div>
                                 </div>
-                            </div>
-
-                            <!-- Capture Progress Bar -->
-                            <div class="mt-4 px-3 d-none" id="progress-wrapper">
-                                <div class="progress rounded-pill mb-2" style="height: 12px;">
-                                    <div id="capture-progress" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%"></div>
-                                </div>
-                                <div id="capture-text" class="text-center font-outfit text-muted" style="font-size: 0.85rem;">Initializing...</div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Live Guided Enrollment Steps Column -->
+                    <!-- Dynamic Enrollment Steps Column -->
                     <div class="col-lg-5 mb-4">
                         <div class="card glass-card border-0 p-4 h-100">
-                            <h5 class="font-outfit fw-semibold mb-3 text-dark-theme-white">Guided Enrollment Steps</h5>
-                            <p class="small text-muted mb-3">Capture pauses automatically if your face leaves the oval or lighting is too poor.</p>
+                            <div class="d-flex align-items-center justify-content-between mb-3">
+                                <h5 class="font-outfit fw-semibold m-0 text-dark-theme-white">Enrollment Steps</h5>
+                                <span class="badge bg-primary-light text-primary rounded-pill">Fast Scan</span>
+                            </div>
+                            <p class="small text-muted mb-3">Takes about 5 seconds. Ensure bright front lighting and keep only your face in the circle.</p>
 
-                            <ul class="list-unstyled d-flex flex-column gap-2 mb-0">
-                                <li class="d-flex align-items-start gap-3 liveness-step-item" id="enroll-step-center_initial">
-                                    <div class="step-icon bg-primary-light text-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; min-width: 32px;">
-                                        <i class="fa-solid fa-1"></i>
-                                    </div>
-                                    <div>
-                                        <h6 class="m-0 fw-semibold text-dark-theme-white">Center Face in Oval</h6>
-                                        <small class="text-muted">Look straight ahead with your full face filling the oval guide.</small>
-                                    </div>
-                                </li>
-                                <li class="d-flex align-items-start gap-3 liveness-step-item" id="enroll-step-turn_left">
-                                    <div class="step-icon bg-primary-light text-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; min-width: 32px;">
-                                        <i class="fa-solid fa-2"></i>
-                                    </div>
-                                    <div>
-                                        <h6 class="m-0 fw-semibold text-dark-theme-white">Turn Slightly Left</h6>
-                                        <small class="text-muted">Turn your head slightly to the left to capture your left profile.</small>
-                                    </div>
-                                </li>
-                                <li class="d-flex align-items-start gap-3 liveness-step-item" id="enroll-step-turn_right">
-                                    <div class="step-icon bg-primary-light text-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; min-width: 32px;">
-                                        <i class="fa-solid fa-3"></i>
-                                    </div>
-                                    <div>
-                                        <h6 class="m-0 fw-semibold text-dark-theme-white">Turn Slightly Right</h6>
-                                        <small class="text-muted">Turn your head slightly to the right to capture your right profile.</small>
-                                    </div>
-                                </li>
-                                <li class="d-flex align-items-start gap-3 liveness-step-item" id="enroll-step-center_final">
-                                    <div class="step-icon bg-primary-light text-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; min-width: 32px;">
-                                        <i class="fa-solid fa-4"></i>
-                                    </div>
-                                    <div>
-                                        <h6 class="m-0 fw-semibold text-dark-theme-white">Center &amp; Save Template</h6>
-                                        <small class="text-muted">Look straight again to finalize and encrypt your face signature.</small>
-                                    </div>
-                                </li>
-                            </ul>
+                            <ul class="list-unstyled d-flex flex-column gap-2 mb-0" id="enroll-steps-list"></ul>
                         </div>
                     </div>
                 </div>
@@ -123,30 +92,50 @@ require_once APP_PATH . '/Views/layout/sidebar_student.php';
 </main>
 
 <script src="<?php echo APP_URL; ?>/public/js/vendor/face-api.js"></script>
-<script src="<?php echo APP_URL; ?>/public/js/camera.js?v=2"></script>
+<script src="<?php echo APP_URL; ?>/public/js/camera.js?v=3"></script>
 <script>
     let activeEnrollment = false;
-    const enrollStepKeys = ['center_initial', 'turn_left', 'turn_right', 'center_final'];
+    let currentChallenges = <?php echo json_encode(array_values($activeChallenges)); ?>;
 
-    function resetEnrollStepsUI() {
-        enrollStepKeys.forEach((key, idx) => {
-            const el = document.getElementById('enroll-step-' + key);
-            if (!el) return;
-            el.classList.remove('step-active', 'step-done');
-            const iconBox = el.querySelector('.step-icon');
-            if (iconBox) {
-                iconBox.className = 'step-icon bg-primary-light text-primary rounded-circle d-flex align-items-center justify-content-center';
-                iconBox.innerHTML = `<i class="fa-solid fa-${idx + 1}"></i>`;
-            }
-        });
+    const ENROLL_META = {
+        center_initial: { title: 'Center Face in Circle', desc: 'Look straight into the camera to capture your profile.', icon: 'fa-expand' },
+        turn_left: { title: 'Turn Head Left', desc: 'Gently turn your head slightly to the left.', icon: 'fa-arrow-left' },
+        turn_right: { title: 'Turn Head Right', desc: 'Gently turn your head slightly to the right.', icon: 'fa-arrow-right' },
+        blink: { title: 'Blink Your Eyes', desc: 'Blink naturally to confirm liveness.', icon: 'fa-eye' },
+        open_mouth: { title: 'Open Your Mouth', desc: 'Open your mouth slightly to confirm liveness.', icon: 'fa-face-surprise' },
+        center_final: { title: 'Save Face Signature', desc: 'Look straight briefly to encrypt and store your face.', icon: 'fa-fingerprint' }
+    };
+
+    function getAllEnrollSteps() {
+        return ['center_initial', ...currentChallenges, 'center_final'];
+    }
+
+    function renderEnrollSteps() {
+        const list = document.getElementById('enroll-steps-list');
+        if (!list) return;
+        list.innerHTML = getAllEnrollSteps().map((key, idx) => {
+            const m = ENROLL_META[key] || { title: key, desc: '', icon: 'fa-check' };
+            return `
+                <li class="d-flex align-items-start gap-3 liveness-step-item" id="enroll-step-${key}">
+                    <div class="step-icon bg-primary-light text-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 34px; height: 34px; min-width: 34px;">
+                        <i class="fa-solid ${m.icon}"></i>
+                    </div>
+                    <div>
+                        <h6 class="m-0 fw-semibold text-dark-theme-white">${idx + 1}. ${m.title}</h6>
+                        <small class="text-muted">${m.desc}</small>
+                    </div>
+                </li>
+            `;
+        }).join('');
     }
 
     function updateEnrollStepsUI(activeStep, meta) {
         const completed = (meta && meta.completed) ? meta.completed : [];
-        enrollStepKeys.forEach((key, idx) => {
+        getAllEnrollSteps().forEach((key) => {
             const el = document.getElementById('enroll-step-' + key);
             if (!el) return;
             const iconBox = el.querySelector('.step-icon');
+            const m = ENROLL_META[key] || { icon: 'fa-circle' };
             el.classList.remove('step-active', 'step-done');
 
             if (completed.includes(key)) {
@@ -164,10 +153,18 @@ require_once APP_PATH . '/Views/layout/sidebar_student.php';
             } else {
                 if (iconBox) {
                     iconBox.className = 'step-icon bg-primary-light text-primary rounded-circle d-flex align-items-center justify-content-center';
-                    iconBox.innerHTML = `<i class="fa-solid fa-${idx + 1}"></i>`;
+                    iconBox.innerHTML = `<i class="fa-solid ${m.icon}"></i>`;
                 }
             }
         });
+    }
+
+    async function refreshEnrollChallenge() {
+        const res = await Api.get('/student/liveness-challenge?mode=enroll');
+        if (res && res.success && Array.isArray(res.challenges)) {
+            currentChallenges = res.challenges;
+            renderEnrollSteps();
+        }
     }
 
     function resetEnrollButtons() {
@@ -180,30 +177,30 @@ require_once APP_PATH . '/Views/layout/sidebar_student.php';
         activeEnrollment = false;
     }
 
-    function cancelEnrollmentSequence() {
+    async function cancelEnrollmentSequence() {
         Camera.stop();
-        resetEnrollStepsUI();
         resetEnrollButtons();
-        document.getElementById('camera-instruction').innerText = 'Enrollment cancelled. Click "Start Enrollment" to retry.';
+        await refreshEnrollChallenge();
+        document.getElementById('camera-instruction').innerText = 'Cancelled. Tap "Start Enrollment" to retry.';
     }
 
     async function startEnrollmentSequence() {
         if (activeEnrollment) return;
         activeEnrollment = true;
-        resetEnrollStepsUI();
+        renderEnrollSteps();
 
         const startBtn = document.getElementById('start-capture-btn');
         const cancelBtn = document.getElementById('cancel-enroll-btn');
         startBtn.disabled = true;
-        startBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Loading AI...';
+        startBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Starting...';
 
-        // Start Webcam & Load AI models
         const success = await Camera.start(
             '#webcam-preview',
             '#capture-canvas',
             '#oval-guide',
             '#camera-instruction',
-            '#camera-status-badge'
+            '#camera-status-badge',
+            '#opay-ring-progress'
         );
 
         if (!success) {
@@ -211,12 +208,12 @@ require_once APP_PATH . '/Views/layout/sidebar_student.php';
             return;
         }
 
-        startBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Enrolling...';
+        startBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Scanning...';
         cancelBtn.classList.remove('d-none');
         document.getElementById('progress-wrapper').classList.remove('d-none');
 
-        // Start Guided Real Face Enrollment
         Camera.enroll(
+            currentChallenges,
             '#capture-progress',
             '#capture-text',
             async function(payload) {
@@ -235,8 +232,8 @@ require_once APP_PATH . '/Views/layout/sidebar_student.php';
                 if (result && result.success) {
                     Swal.fire({
                         icon: 'success',
-                        title: 'Biometric Face Enrolled',
-                        text: 'Your facial template has been saved. Please complete live verification to unlock your dashboard.',
+                        title: 'Face Registered!',
+                        text: 'Your facial signature has been saved. Now complete live verification to unlock your dashboard.',
                         confirmButtonColor: '#198754'
                     }).then(() => {
                         Camera.stop();
@@ -244,6 +241,9 @@ require_once APP_PATH . '/Views/layout/sidebar_student.php';
                     });
                 } else {
                     const errText = (result && result.message) ? result.message : 'Biometric enrollment failed.';
+                    if (result && Array.isArray(result.next_challenges)) {
+                        currentChallenges = result.next_challenges;
+                    }
                     Swal.fire({
                         icon: 'error',
                         title: 'Enrollment Failed',
@@ -251,28 +251,30 @@ require_once APP_PATH . '/Views/layout/sidebar_student.php';
                         confirmButtonColor: '#dc3545'
                     }).then(() => {
                         Camera.stop();
-                        resetEnrollStepsUI();
+                        renderEnrollSteps();
                         resetEnrollButtons();
-                        document.getElementById('camera-instruction').innerText = 'Camera is offline. Click "Start Enrollment" to retry.';
+                        document.getElementById('camera-instruction').innerText = 'Tap "Start Enrollment" to retry';
                     });
                 }
             },
-            function(failReason) {
+            async function(failReason) {
+                Camera.stop();
+                await refreshEnrollChallenge();
                 Swal.fire({
                     icon: 'warning',
                     title: 'Enrollment Incomplete',
-                    text: failReason || 'Could not complete facial enrollment. Keep your face inside the oval and try again.',
+                    text: failReason || 'Keep your face inside the circle and try again.',
                     confirmButtonColor: '#dc3545'
                 }).then(() => {
-                    Camera.stop();
-                    resetEnrollStepsUI();
                     resetEnrollButtons();
-                    document.getElementById('camera-instruction').innerText = 'Camera is offline. Click "Start Enrollment" to retry.';
+                    document.getElementById('camera-instruction').innerText = 'Tap "Start Enrollment" to retry';
                 });
             },
             updateEnrollStepsUI
         );
     }
+
+    renderEnrollSteps();
 </script>
 
 <?php

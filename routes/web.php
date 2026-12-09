@@ -40,6 +40,7 @@ Router::post('/student/enroll', 'StudentController@enroll', ['auth', 'student', 
 
 Router::get('/student/verify', 'StudentController@showVerify', ['auth', 'student']);
 Router::post('/student/verify', 'StudentController@verify', ['auth', 'student', 'csrf']);
+Router::get('/student/liveness-challenge', 'StudentController@newChallenge', ['auth', 'student']);
 
 // Protected dashboards
 Router::get('/student/dashboard', 'StudentController@dashboard', ['auth', 'student', 'face_verified']);
