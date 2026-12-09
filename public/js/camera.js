@@ -31,6 +31,28 @@ const Camera = {
             const localModelUrl = appUrl + '/public/models';
             const cdnModelUrl = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/model';
 
+            this.updateInstruction('Initializing AI engine...');
+
+            // Initialize TensorFlow.js backend cleanly (WebGL preferred, CPU fallback; avoids uninitialized WASM error)
+            if (faceapi.tf) {
+                let backendReady = false;
+                for (const backend of ['webgl', 'cpu']) {
+                    try {
+                        const ok = await faceapi.tf.setBackend(backend);
+                        await faceapi.tf.ready();
+                        if (ok !== false) {
+                            backendReady = true;
+                            break;
+                        }
+                    } catch (beErr) {
+                        console.warn(`TFJS backend '${backend}' init failed:`, beErr);
+                    }
+                }
+                if (!backendReady) {
+                    await faceapi.tf.ready();
+                }
+            }
+
             this.updateInstruction('Loading AI facial recognition models...');
 
             try {

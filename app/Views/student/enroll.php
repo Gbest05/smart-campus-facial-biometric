@@ -123,7 +123,7 @@ require_once APP_PATH . '/Views/layout/sidebar_student.php';
 </main>
 
 <script src="<?php echo APP_URL; ?>/public/js/vendor/face-api.js"></script>
-<script src="<?php echo APP_URL; ?>/public/js/camera.js"></script>
+<script src="<?php echo APP_URL; ?>/public/js/camera.js?v=2"></script>
 <script>
     let activeEnrollment = false;
     const enrollStepKeys = ['center_initial', 'turn_left', 'turn_right', 'center_final'];
