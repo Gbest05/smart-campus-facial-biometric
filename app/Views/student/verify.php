@@ -89,7 +89,7 @@ foreach ($activeChallenges as $ch) {
 </main>
 
 <script src="<?php echo APP_URL; ?>/public/js/vendor/face-api.js"></script>
-<script src="<?php echo APP_URL; ?>/public/js/camera.js?v=3"></script>
+<script src="<?php echo APP_URL; ?>/public/js/camera.js?v=4"></script>
 <script>
     let activeVerification = false;
     let currentChallenges = <?php echo json_encode(array_values($activeChallenges)); ?>;
@@ -236,7 +236,7 @@ foreach ($activeChallenges as $ch) {
                         window.location.href = Api.appUrl() + '/dashboard';
                     });
                 } else {
-                    const failReason = (result && result.message) ? result.message : 'Face verification denied.';
+                    const failReason = (result && (result.message || result.error)) ? (result.message || result.error) : 'Face verification denied.';
                     if (result && Array.isArray(result.next_challenges)) {
                         currentChallenges = result.next_challenges;
                     }

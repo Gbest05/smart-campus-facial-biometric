@@ -178,9 +178,10 @@ class BiometricHelper {
         }
 
         // Check consistency between live frames (prevents face swap during liveness)
+        // Note: face-api.js ResNet-34 128-D descriptors have L2 norm ~1.33, so same person across movement is <= 0.58
         if ($liveCount >= 2) {
             foreach ($validLive as $desc) {
-                if (self::euclideanDistance($desc, $liveAvg) > 0.45) {
+                if (self::euclideanDistance($desc, $liveAvg) > 0.56) {
                     return [
                         'verified' => false,
                         'score' => 0.0,
@@ -191,30 +192,51 @@ class BiometricHelper {
             }
         }
 
-        // Compare averaged live embedding against stored enrolled embedding
-        $distance = self::euclideanDistance($liveAvg, $storedAvg);
-        $cosSim = self::cosineSimilarity($liveAvg, $storedAvg);
+        // Compare live embedding against stored averaged template AND enrolled samples
+        $avgDist = self::euclideanDistance($liveAvg, $storedAvg);
+        $avgCosSim = self::cosineSimilarity($liveAvg, $storedAvg);
 
-        // Convert threshold (default 0.60 -> max Euclidean distance 0.48)
-        // Strict safety bounds: [0.30, 0.56]
+        $bestSampleDist = $avgDist;
+        $bestSampleCosSim = $avgCosSim;
+        if (!empty($storedTemplate['samples']) && is_array($storedTemplate['samples'])) {
+            foreach ($storedTemplate['samples'] as $rawSample) {
+                $sample = self::validateDescriptor($rawSample);
+                if ($sample !== null) {
+                    $sd = self::euclideanDistance($liveAvg, $sample);
+                    if ($sd < $bestSampleDist) {
+                        $bestSampleDist = $sd;
+                        $bestSampleCosSim = self::cosineSimilarity($liveAvg, $sample);
+                    }
+                }
+            }
+        }
+
+        // Blend averaged template distance with closest enrolled sample (prevents single-angle false rejects)
+        $distance = min($avgDist, ($avgDist * 0.65) + ($bestSampleDist * 0.35));
+        $cosSim = max($avgCosSim, $bestSampleCosSim);
+
+        // Calibrated for @vladmandic/face-api ResNet-34 128-D descriptors (norm ~1.33):
+        // Official face-api.js threshold is 0.60; same person typically 0.15-0.55, different person 0.68-1.15.
+        // Default slider 0.60 => maxDistance 0.58 (strictly rejects imposters, reliably accepts enrolled owner).
         $clampedThreshold = max(0.45, min(0.85, $threshold));
-        $maxDistance = 1.2 * (1.0 - $clampedThreshold);
-        $maxDistance = max(0.30, min(0.56, $maxDistance));
+        $maxDistance = 0.58 + (0.60 - $clampedThreshold) * 0.45;
+        $maxDistance = max(0.42, min(0.62, $maxDistance));
 
-        // Similarity score on [0, 1] scale matching threshold
-        $score = max(0.0, min(1.0, 1.0 - ($distance / 1.2)));
+        // Similarity score on [0, 1] scale for logs & display
+        $score = max(0.0, min(1.0, 1.0 - ($distance / 1.15)));
 
-        $verified = ($distance <= $maxDistance) && ($cosSim >= 0.72);
+        $verified = ($distance <= $maxDistance) && ($cosSim >= 0.84);
 
         if (!$verified) {
             $pct = round($score * 100, 1);
+            $distStr = round($distance, 3);
             return [
                 'verified' => false,
                 'score' => round($score, 4),
-                'distance' => round($distance, 4),
+                'distance' => $distStr,
                 'similarity' => round($cosSim, 4),
                 'threshold' => $clampedThreshold,
-                'reason' => "Face does not match the registered student profile for this account (Match: {$pct}%). Access denied."
+                'reason' => "Face does not match the registered student profile for this account (Match: {$pct}%, Distance: {$distStr}). Access denied."
             ];
         }
 

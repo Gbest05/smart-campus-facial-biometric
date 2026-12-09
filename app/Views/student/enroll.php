@@ -92,7 +92,7 @@ $activeChallenges = $challenges ?? ['blink'];
 </main>
 
 <script src="<?php echo APP_URL; ?>/public/js/vendor/face-api.js"></script>
-<script src="<?php echo APP_URL; ?>/public/js/camera.js?v=3"></script>
+<script src="<?php echo APP_URL; ?>/public/js/camera.js?v=4"></script>
 <script>
     let activeEnrollment = false;
     let currentChallenges = <?php echo json_encode(array_values($activeChallenges)); ?>;

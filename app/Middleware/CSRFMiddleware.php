@@ -2,6 +2,7 @@
 namespace App\Middleware;
 
 use App\Helpers\CSRF;
+use App\Helpers\Logger;
 use App\Core\Router;
 
 class CSRFMiddleware {
@@ -10,13 +11,19 @@ class CSRFMiddleware {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $token = $_POST['csrf_token'] ?? '';
             
-            // Check for JSON request header token if not in $_POST
+            // Check standard CGI/Apache header first (works across Apache, Nginx, and PHP built-in server)
+            if (empty($token) && !empty($_SERVER['HTTP_X_CSRF_TOKEN'])) {
+                $token = $_SERVER['HTTP_X_CSRF_TOKEN'];
+            }
+
+            // Fallback to apache_request_headers or JSON body
             if (empty($token)) {
-                $headers = apache_request_headers();
-                $token = $headers['X-CSRF-TOKEN'] ?? '';
+                if (function_exists('apache_request_headers')) {
+                    $headers = array_change_key_case(apache_request_headers(), CASE_LOWER);
+                    $token = $headers['x-csrf-token'] ?? '';
+                }
                 
                 if (empty($token)) {
-                    // Try to read raw JSON input
                     $rawInput = file_get_contents('php://input');
                     $jsonData = json_decode($rawInput, true);
                     $token = $jsonData['csrf_token'] ?? '';

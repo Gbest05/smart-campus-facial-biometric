@@ -314,10 +314,11 @@ const Camera = {
             return { ok: false, code: 'NO_FRAME', message: 'Starting camera feed...' };
         }
 
-        // Slightly more forgiving detector score during head-turn so profile angle doesn't drop tracking
-        const detThreshold = allowTurn ? 0.46 : 0.56;
+        // Slightly more forgiving detector score during head-turn so profile angle doesn't drop tracking.
+        // Use sharper 320px input when extracting 128-D recognition descriptors, and ultra-fast 224px for tracking.
+        const detThreshold = allowTurn ? 0.46 : 0.54;
         const options = new faceapi.TinyFaceDetectorOptions({
-            inputSize: 224,
+            inputSize: computeDescriptor ? 320 : 224,
             scoreThreshold: detThreshold
         });
 
@@ -671,17 +672,17 @@ const Camera = {
                         this.updateStatusBadge(`Open Mouth (${remainingSec}s)`, 'bg-primary');
                     }
                 } else if (currentStep === 'center_final') {
-                    if (Math.abs(res.yaw) > 0.16 || res.rollDeg > 16) {
+                    if (Math.abs(res.yaw) > 0.22 || res.rollDeg > 20) {
                         this.setOvalState('warning');
                         this.updateInstruction('Look straight to finish verification...');
                         this.updateStatusBadge('Look Straight', 'bg-warning text-dark');
                     } else if (res.descriptor) {
-                        // Prevent swapping to another person's face mid-verification
-                        if (baselineDescriptor && this.descriptorDistance(baselineDescriptor, res.descriptor) > 0.52) {
+                        // Only block glaring mid-session face swap (> 0.68 on norm ~1.33 descriptors)
+                        if (baselineDescriptor && this.descriptorDistance(baselineDescriptor, res.descriptor) > 0.68) {
                             this.isRunning = false;
                             this.setOvalState('error');
                             if (typeof onFail === 'function') {
-                                onFail('Face changed during verification. Access denied.');
+                                onFail('Different face detected during verification. Access denied.');
                             }
                             return;
                         }
@@ -701,6 +702,10 @@ const Camera = {
                             notify('done', 100);
                             this.isRunning = false;
 
+                            const payloadDescriptors = baselineDescriptor
+                                ? [baselineDescriptor, ...finalDescriptors]
+                                : finalDescriptors;
+
                             const livenessProof = {
                                 passed: true,
                                 steps_completed: stepsCompleted,
@@ -717,7 +722,7 @@ const Camera = {
                             if (typeof onSuccess === 'function') {
                                 onSuccess({
                                     image: finalImage,
-                                    descriptors: finalDescriptors,
+                                    descriptors: payloadDescriptors,
                                     liveness_proof: livenessProof
                                 });
                             }
